@@ -185,34 +185,24 @@ namespace CitadelExpedition.Hub
         // ---------- Panels ----------
         GameObject BuildAccueilPanel(Transform parent)
         {
-            var panel = MakePanel(parent, "Accueil");
+            var (panel, content) = MakeScrollablePanel(parent, "Accueil",
+                padding: new RectOffset(60, 60, 80, 80), spacing: 50, align: TextAnchor.UpperCenter);
 
-            var v = panel.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(60, 60, 80, 80);
-            v.spacing = 50;
-            v.childAlignment = TextAnchor.UpperCenter;
-            v.childForceExpandWidth = true;
-            v.childForceExpandHeight = false;
-            v.childControlWidth = true;
-            v.childControlHeight = true;
-
-            var debrisLabel = MakeText(panel.transform, "◆ 0 DÉBRIS", 56, CYAN, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var debrisLabel = MakeText(content.transform, "◆ 0 DÉBRIS", 56, CYAN, TextAnchor.MiddleCenter, FontStyle.Bold);
             SetPreferredHeight(debrisLabel.gameObject, 120);
 
-            var bestLabel = MakeText(panel.transform, "Meilleur round : —", 32, TEXT_DIM, TextAnchor.MiddleCenter, FontStyle.Normal);
+            var bestLabel = MakeText(content.transform, "Meilleur round : —", 32, TEXT_DIM, TextAnchor.MiddleCenter, FontStyle.Normal);
             SetPreferredHeight(bestLabel.gameObject, 70);
 
-            // Spacer
             var spacer = new GameObject("Spacer", typeof(RectTransform));
-            spacer.transform.SetParent(panel.transform, false);
+            spacer.transform.SetParent(content.transform, false);
             SetPreferredHeight(spacer, 80);
 
-            // PLAY button
-            var playBtn = MakeBigButton(panel.transform, "▶  JOUER", PINK,
+            var playBtn = MakeBigButton(content.transform, "▶  JOUER", PINK,
                 () => UnityEngine.SceneManagement.SceneManager.LoadScene("Game"));
             SetPreferredHeight(playBtn.gameObject, 200);
 
-            var hint = MakeText(panel.transform, "Lance une nouvelle expédition", 26, TEXT_DIM, TextAnchor.MiddleCenter, FontStyle.Italic);
+            var hint = MakeText(content.transform, "Lance une nouvelle expédition", 26, TEXT_DIM, TextAnchor.MiddleCenter, FontStyle.Italic);
             SetPreferredHeight(hint.gameObject, 50);
 
             return panel;
@@ -220,33 +210,25 @@ namespace CitadelExpedition.Hub
 
         GameObject BuildVillePanel(Transform parent)
         {
-            var panel = MakePanel(parent, "Ville");
+            var (panel, content) = MakeScrollablePanel(parent, "Ville",
+                padding: new RectOffset(40, 40, 50, 50), spacing: 24, align: TextAnchor.UpperLeft);
 
-            var v = panel.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(40, 40, 50, 50);
-            v.spacing = 24;
-            v.childAlignment = TextAnchor.UpperLeft;
-            v.childForceExpandWidth = true;
-            v.childForceExpandHeight = false;
-            v.childControlWidth = true;
-            v.childControlHeight = true;
-
-            var header = MakeText(panel.transform, "BÂTIMENTS DÉBLOQUÉS", 36, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var header = MakeText(content.transform, "BÂTIMENTS DÉBLOQUÉS", 36, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
             SetPreferredHeight(header.gameObject, 80);
 
-            MakeVilleEntry(panel.transform, "Centre-Ville", "Cœur de la cité — augmente les HP de départ", "lv 1");
-            MakeVilleEntry(panel.transform, "Mirador",      "Tourelle de défense — dégâts auto sur les ennemis", "lv 1");
+            MakeVilleEntry(content.transform, "Centre-Ville", "Cœur de la cité — augmente les HP de départ", "lv 1");
+            MakeVilleEntry(content.transform, "Mirador",      "Tourelle de défense — dégâts auto sur les ennemis", "lv 1");
 
             var spacer = new GameObject("Spacer", typeof(RectTransform));
-            spacer.transform.SetParent(panel.transform, false);
+            spacer.transform.SetParent(content.transform, false);
             SetPreferredHeight(spacer, 30);
 
-            var headerLocked = MakeText(panel.transform, "À DÉBLOQUER", 30, TEXT_DIM, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var headerLocked = MakeText(content.transform, "À DÉBLOQUER", 30, TEXT_DIM, TextAnchor.MiddleLeft, FontStyle.Bold);
             SetPreferredHeight(headerLocked.gameObject, 60);
 
-            MakeVilleEntry(panel.transform, "▢  Usine",   "Produit du cash passivement",            "5 ◆");
-            MakeVilleEntry(panel.transform, "▢  Mur",     "Ralentit les ennemis",                   "8 ◆");
-            MakeVilleEntry(panel.transform, "▢  Cantine", "Augmente la limite de citoyens",         "12 ◆");
+            MakeVilleEntry(content.transform, "▢  Usine",   "Produit du cash passivement",            "5 ◆");
+            MakeVilleEntry(content.transform, "▢  Mur",     "Ralentit les ennemis",                   "8 ◆");
+            MakeVilleEntry(content.transform, "▢  Cantine", "Augmente la limite de citoyens",         "12 ◆");
 
             return panel;
         }
@@ -291,29 +273,21 @@ namespace CitadelExpedition.Hub
 
         GameObject BuildMagasinPanel(Transform parent)
         {
-            var panel = MakePanel(parent, "Magasin");
+            var (panel, content) = MakeScrollablePanel(parent, "Magasin",
+                padding: new RectOffset(40, 40, 50, 50), spacing: 22, align: TextAnchor.UpperLeft);
 
-            var v = panel.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(40, 40, 50, 50);
-            v.spacing = 22;
-            v.childAlignment = TextAnchor.UpperLeft;
-            v.childForceExpandWidth = true;
-            v.childForceExpandHeight = false;
-            v.childControlWidth = true;
-            v.childControlHeight = true;
-
-            var header = MakeText(panel.transform, "PIERRES RARES", 36, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var header = MakeText(content.transform, "PIERRES RARES", 36, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
             SetPreferredHeight(header.gameObject, 80);
 
-            MakeShopItem(panel.transform, "◇  Cristal Mineur",  "+10% dégâts permanents",  "0.99 €");
-            MakeShopItem(panel.transform, "◆  Cristal Majeur",  "+25% dégâts permanents",  "2.99 €");
-            MakeShopItem(panel.transform, "✦  Cristal Légendaire", "Débloque tous les bâtiments", "4.99 €");
+            MakeShopItem(content.transform, "◇  Cristal Mineur",  "+10% dégâts permanents",  "0.99 €");
+            MakeShopItem(content.transform, "◆  Cristal Majeur",  "+25% dégâts permanents",  "2.99 €");
+            MakeShopItem(content.transform, "✦  Cristal Légendaire", "Débloque tous les bâtiments", "4.99 €");
 
             var spacer = new GameObject("Spacer", typeof(RectTransform));
-            spacer.transform.SetParent(panel.transform, false);
+            spacer.transform.SetParent(content.transform, false);
             SetPreferredHeight(spacer, 30);
 
-            var watchAd = MakeBigButton(panel.transform, "📺  Regarder une pub : +1 ◇", new Color(0.3f, 0.7f, 1f),
+            var watchAd = MakeBigButton(content.transform, "📺  Regarder une pub : +1 ◇", new Color(0.3f, 0.7f, 1f),
                 () => Debug.Log("[Hub] Ad placeholder"));
             SetPreferredHeight(watchAd.gameObject, 130);
 
@@ -359,14 +333,64 @@ namespace CitadelExpedition.Hub
         }
 
         // ---------- UI helpers ----------
-        GameObject MakePanel(Transform parent, string name)
+        (GameObject panel, GameObject content) MakeScrollablePanel(Transform parent, string name,
+            RectOffset padding, int spacing, TextAnchor align)
         {
-            var go = new GameObject($"Panel_{name}", typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
+            var panel = new GameObject($"Scroll_{name}",
+                typeof(RectTransform), typeof(ScrollRect), typeof(Image));
+            panel.transform.SetParent(parent, false);
+            var rt = (RectTransform)panel.transform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
-            return go;
+
+            var bgImg = panel.GetComponent<Image>();
+            bgImg.color = new Color(0f, 0f, 0f, 0f); // transparent
+            bgImg.raycastTarget = true; // needed for scroll drag to register
+
+            var scroll = panel.GetComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.elasticity = 0.12f;
+            scroll.inertia = true;
+            scroll.decelerationRate = 0.135f;
+            scroll.scrollSensitivity = 30f;
+
+            var viewport = new GameObject("Viewport",
+                typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewport.transform.SetParent(panel.transform, false);
+            var vrt = (RectTransform)viewport.transform;
+            vrt.anchorMin = Vector2.zero; vrt.anchorMax = Vector2.one;
+            vrt.offsetMin = Vector2.zero; vrt.offsetMax = Vector2.zero;
+            viewport.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.004f); // near-transparent, required for Mask
+            var mask = viewport.GetComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            var content = new GameObject("Content", typeof(RectTransform));
+            content.transform.SetParent(viewport.transform, false);
+            var crt = (RectTransform)content.transform;
+            crt.anchorMin = new Vector2(0f, 1f);
+            crt.anchorMax = new Vector2(1f, 1f);
+            crt.pivot     = new Vector2(0.5f, 1f);
+            crt.anchoredPosition = Vector2.zero;
+            crt.sizeDelta = new Vector2(0f, 0f);
+
+            var v = content.AddComponent<VerticalLayoutGroup>();
+            v.padding = padding;
+            v.spacing = spacing;
+            v.childAlignment = align;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            v.childControlWidth = true;
+            v.childControlHeight = true;
+
+            var csf = content.AddComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            scroll.viewport = vrt;
+            scroll.content = crt;
+
+            return (panel, content);
         }
 
         Text MakeText(Transform parent, string text, int size, Color color, TextAnchor align, FontStyle style)
