@@ -17,6 +17,11 @@ namespace CitadelExpedition.UI
         GameObject returnToHubButton;
         Coroutine bannerFadeRoutine;
 
+        // dev toolbar
+        readonly float[] speeds = { 1f, 2f, 3f, 5f };
+        int speedIndex = 0;
+        Text speedLabel;
+
         public Transform CanvasRoot { get; private set; }
 
         public void Build()
@@ -45,6 +50,8 @@ namespace CitadelExpedition.UI
 
             returnToHubButton = CreateReturnToHubButton(canvasGO.transform);
             returnToHubButton.SetActive(false);
+
+            CreateDevToolbar(canvasGO.transform);
         }
 
         Text CreateText(Transform parent, string name, Vector2 anchor, Vector2 offset, TextAnchor align, int size, Color color)
@@ -96,6 +103,9 @@ namespace CitadelExpedition.UI
         void OnRound(int round) { if (roundText) roundText.text = $"ROUND  {round}"; }
         void OnGameOver()
         {
+            Time.timeScale = 1f;
+            speedIndex = 0;
+            if (speedLabel) speedLabel.text = "⏩ ×1";
             if (gameOverText) gameOverText.text = "GAME OVER";
             if (returnToHubButton) returnToHubButton.SetActive(true);
         }
@@ -132,6 +142,61 @@ namespace CitadelExpedition.UI
             return go;
         }
         void OnCountdown(int s) { if (countdownText) countdownText.text = s > 0 ? $"next in {s}s" : ""; }
+
+        void CreateDevToolbar(Transform parent)
+        {
+            // Speed button — top right, below round/countdown
+            var speedGO = MakeDevButton(parent, "⏩ ×1", new Color(0.15f, 0.35f, 0.6f),
+                anchorX: 1f, anchorY: 1f, x: -20f, y: -116f, w: 110f, h: 34f);
+            speedLabel = speedGO.GetComponentInChildren<Text>();
+            speedGO.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                speedIndex = (speedIndex + 1) % speeds.Length;
+                Time.timeScale = speeds[speedIndex];
+                speedLabel.text = $"⏩ x{speeds[speedIndex]:G}";
+            });
+
+            // Quit button — just below speed button
+            var quitGO = MakeDevButton(parent, "✕ Quitter", new Color(0.5f, 0.12f, 0.12f),
+                anchorX: 1f, anchorY: 1f, x: -20f, y: -158f, w: 110f, h: 34f);
+            quitGO.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                Time.timeScale = 1f;
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Hub");
+            });
+        }
+
+        // Crée un bouton avec position absolue dans le canvas (ancre coin + offset)
+        static GameObject MakeDevButton(Transform parent, string label, Color bg,
+            float anchorX, float anchorY, float x, float y, float w, float h)
+        {
+            var go = new GameObject("DevBtn_" + label, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(anchorX, anchorY);
+            rt.anchorMax = new Vector2(anchorX, anchorY);
+            rt.pivot     = new Vector2(anchorX, anchorY);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+
+            var img = go.GetComponent<Image>();
+            img.color = bg;
+            go.GetComponent<Button>().targetGraphic = img;
+
+            var lGO = new GameObject("L", typeof(RectTransform));
+            lGO.transform.SetParent(go.transform, false);
+            var lRt = (RectTransform)lGO.transform;
+            lRt.anchorMin = Vector2.zero; lRt.anchorMax = Vector2.one;
+            lRt.offsetMin = Vector2.zero; lRt.offsetMax = Vector2.zero;
+            var t = lGO.AddComponent<Text>();
+            t.font      = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.fontSize  = 16;
+            t.fontStyle = FontStyle.Bold;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.color     = Color.white;
+            t.text      = label;
+            return go;
+        }
 
         void OnWaveMessage(string msg, float duration)
         {

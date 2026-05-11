@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using CitadelExpedition.Core;
 
 namespace CitadelExpedition.Hub
 {
@@ -188,10 +189,15 @@ namespace CitadelExpedition.Hub
             var (panel, content) = MakeScrollablePanel(parent, "Accueil",
                 padding: new RectOffset(60, 60, 80, 80), spacing: 50, align: TextAnchor.UpperCenter);
 
-            var debrisLabel = MakeText(content.transform, "◆ 0 DÉBRIS", 56, CYAN, TextAnchor.MiddleCenter, FontStyle.Bold);
+            int savedDebris = SaveData.TotalDebris;
+            int bestRound   = SaveData.BestRound;
+
+            var debrisLabel = MakeText(content.transform,
+                $"◆ {savedDebris} DÉBRIS", 56, CYAN, TextAnchor.MiddleCenter, FontStyle.Bold);
             SetPreferredHeight(debrisLabel.gameObject, 120);
 
-            var bestLabel = MakeText(content.transform, "Meilleur round : —", 32, TEXT_DIM, TextAnchor.MiddleCenter, FontStyle.Normal);
+            string bestStr = bestRound > 0 ? $"Meilleur round : {bestRound}" : "Meilleur round : —";
+            var bestLabel = MakeText(content.transform, bestStr, 32, TEXT_DIM, TextAnchor.MiddleCenter, FontStyle.Normal);
             SetPreferredHeight(bestLabel.gameObject, 70);
 
             var spacer = new GameObject("Spacer", typeof(RectTransform));
@@ -208,37 +214,182 @@ namespace CitadelExpedition.Hub
             return panel;
         }
 
+        // Kept for reference — building unlock list stays in Ville panel header
+        static readonly (string name, string desc, string level)[] UnlockedBuildings =
+        {
+            ("Centre-Ville", "Cœur de la cité — augmente les HP de départ", "lv 1"),
+            ("Mirador",      "Tourelle de défense — dégâts auto sur les ennemis", "lv 1"),
+        };
+
+        static readonly (string name, string desc, string cost)[] LockedBuildings =
+        {
+            ("▢  Usine",   "Produit du cash passivement",    "5 ◆"),
+            ("▢  Mur",     "Ralentit les ennemis",           "8 ◆"),
+            ("▢  Cantine", "Augmente la limite de citoyens", "12 ◆"),
+        };
+
+        // Per-upgrade UI refs for live refresh after purchase
+        Text   villeDebrisLabel;
+        Text[] upgradeLevel   = new Text[6];
+        Text[] upgradeCost    = new Text[6];
+        Button[] upgradeBtns  = new Button[6];
+
         GameObject BuildVillePanel(Transform parent)
         {
             var (panel, content) = MakeScrollablePanel(parent, "Ville",
                 padding: new RectOffset(40, 40, 50, 50), spacing: 24, align: TextAnchor.UpperLeft);
 
-            var header = MakeText(content.transform, "BÂTIMENTS DÉBLOQUÉS", 36, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
-            SetPreferredHeight(header.gameObject, 80);
+            // --- Debris disponibles ---
+            villeDebrisLabel = MakeText(content.transform,
+                $"◆ {SaveData.TotalDebris} débris disponibles", 30, CYAN, TextAnchor.MiddleCenter, FontStyle.Bold);
+            SetPreferredHeight(villeDebrisLabel.gameObject, 60);
 
-            MakeVilleEntry(content.transform, "Centre-Ville", "Cœur de la cité — augmente les HP de départ", "lv 1");
-            MakeVilleEntry(content.transform, "Mirador",      "Tourelle de défense — dégâts auto sur les ennemis", "lv 1");
+            // --- Améliorations permanentes ---
+            var h1 = MakeText(content.transform, "AMÉLIORATIONS PERMANENTES", 34, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetPreferredHeight(h1.gameObject, 70);
 
-            var spacer = new GameObject("Spacer", typeof(RectTransform));
-            spacer.transform.SetParent(content.transform, false);
-            SetPreferredHeight(spacer, 30);
+            for (int i = 0; i < MetaUpgrades.All.Length; i++)
+                MakeUpgradeEntry(content.transform, MetaUpgrades.All[i], i);
 
-            var headerLocked = MakeText(content.transform, "À DÉBLOQUER", 30, TEXT_DIM, TextAnchor.MiddleLeft, FontStyle.Bold);
-            SetPreferredHeight(headerLocked.gameObject, 60);
+            // --- Bâtiments ---
+            var sp1 = new GameObject("Spacer", typeof(RectTransform));
+            sp1.transform.SetParent(content.transform, false);
+            SetPreferredHeight(sp1, 20);
 
-            MakeVilleEntry(content.transform, "▢  Usine",   "Produit du cash passivement",            "5 ◆");
-            MakeVilleEntry(content.transform, "▢  Mur",     "Ralentit les ennemis",                   "8 ◆");
-            MakeVilleEntry(content.transform, "▢  Cantine", "Augmente la limite de citoyens",         "12 ◆");
+            var h2 = MakeText(content.transform, "BÂTIMENTS DÉBLOQUÉS", 34, TEXT_TITLE, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetPreferredHeight(h2.gameObject, 70);
+
+            foreach (var b in UnlockedBuildings)
+                MakeVilleEntry(content.transform, b.name, b.desc, b.level, GOLD);
+
+            var sp2 = new GameObject("Spacer2", typeof(RectTransform));
+            sp2.transform.SetParent(content.transform, false);
+            SetPreferredHeight(sp2, 16);
+
+            var h3 = MakeText(content.transform, "À DÉBLOQUER", 28, TEXT_DIM, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetPreferredHeight(h3.gameObject, 56);
+
+            foreach (var b in LockedBuildings)
+                MakeVilleEntry(content.transform, b.name, b.desc, b.cost, new Color(0.7f, 0.5f, 0.2f));
 
             return panel;
         }
 
-        void MakeVilleEntry(Transform parent, string name, string desc, string right)
+        void MakeUpgradeEntry(Transform parent, MetaUpgradeDef def, int index)
+        {
+            var go = new GameObject($"Upgrade_{def.Id}", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<Image>().color = BG_PANEL;
+            SetPreferredHeight(go, 150);
+
+            var h = go.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(24, 20, 12, 12);
+            h.spacing = 12;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childForceExpandWidth = false;
+            h.childForceExpandHeight = true;
+            h.childControlWidth = true;
+            h.childControlHeight = true;
+
+            // Left column: name + description
+            var col = new GameObject("Col", typeof(RectTransform));
+            col.transform.SetParent(go.transform, false);
+            var cv = col.AddComponent<VerticalLayoutGroup>();
+            cv.spacing = 2; cv.childAlignment = TextAnchor.MiddleLeft;
+            cv.childForceExpandWidth = true; cv.childForceExpandHeight = false;
+            cv.childControlWidth = true;    cv.childControlHeight = true;
+            col.AddComponent<LayoutElement>().flexibleWidth = 1;
+
+            var nameText = MakeText(col.transform, def.Name, 30, TEXT_NAME, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetPreferredHeight(nameText.gameObject, 40);
+            var descText = MakeText(col.transform, def.Description, 20, TEXT_DIM, TextAnchor.MiddleLeft, FontStyle.Normal);
+            SetPreferredHeight(descText.gameObject, 30);
+
+            // Level badge
+            int level = MetaProgression.GetLevel(def.Id);
+            var lvText = MakeText(go.transform, LevelLabel(def, level), 24, GOLD, TextAnchor.MiddleCenter, FontStyle.Bold);
+            lvText.gameObject.AddComponent<LayoutElement>().preferredWidth = 110;
+            upgradeLevel[index] = lvText;
+
+            // Buy button
+            bool maxed = MetaProgression.IsMaxed(def.Id);
+            int  cost  = MetaProgression.NextCost(def.Id);
+            bool canAfford = !maxed && SaveData.TotalDebris >= cost;
+
+            var btnGO = new GameObject("BuyBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGO.transform.SetParent(go.transform, false);
+            var btnImg = btnGO.GetComponent<Image>();
+            btnImg.color = maxed ? new Color(0.2f, 0.2f, 0.2f) : canAfford ? PINK : new Color(0.4f, 0.2f, 0.2f);
+            var btn = btnGO.GetComponent<Button>();
+            btn.targetGraphic = btnImg;
+            btn.interactable = !maxed;
+
+            var btnLE = btnGO.AddComponent<LayoutElement>();
+            btnLE.preferredWidth = 180;
+
+            var costLbl = MakeText(btnGO.transform, CostLabel(def, level), 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var clrt = costLbl.rectTransform;
+            clrt.anchorMin = Vector2.zero; clrt.anchorMax = Vector2.one;
+            clrt.offsetMin = Vector2.zero; clrt.offsetMax = Vector2.zero;
+            upgradeCost[index] = costLbl;
+            upgradeBtns[index] = btn;
+
+            int captured = index;
+            btn.onClick.AddListener(() => OnBuyUpgrade(def.Id, captured));
+        }
+
+        void OnBuyUpgrade(MetaUpgradeId id, int index)
+        {
+            if (!MetaProgression.TryBuy(id)) return;
+
+            // Refresh this entry
+            var def   = MetaProgression.GetDef(id);
+            int level = MetaProgression.GetLevel(id);
+            bool maxed = MetaProgression.IsMaxed(id);
+            int  cost  = MetaProgression.NextCost(id);
+            bool canAfford = !maxed && SaveData.TotalDebris >= cost;
+
+            upgradeLevel[index].text = LevelLabel(def, level);
+            upgradeCost[index].text  = CostLabel(def, level);
+
+            var btnImg = upgradeBtns[index].GetComponent<Image>();
+            btnImg.color = maxed ? new Color(0.2f, 0.2f, 0.2f) : canAfford ? PINK : new Color(0.4f, 0.2f, 0.2f);
+            upgradeBtns[index].interactable = !maxed;
+
+            // Refresh all button affordability (debris changed)
+            RefreshUpgradeAffordability();
+
+            // Refresh debris counter
+            if (villeDebrisLabel)
+                villeDebrisLabel.text = $"◆ {SaveData.TotalDebris} débris disponibles";
+        }
+
+        void RefreshUpgradeAffordability()
+        {
+            int debris = SaveData.TotalDebris;
+            for (int i = 0; i < MetaUpgrades.All.Length; i++)
+            {
+                var def = MetaUpgrades.All[i];
+                bool maxed = MetaProgression.IsMaxed(def.Id);
+                int  cost  = MetaProgression.NextCost(def.Id);
+                bool canAfford = !maxed && debris >= cost;
+                var btnImg = upgradeBtns[i].GetComponent<Image>();
+                btnImg.color = maxed ? new Color(0.2f, 0.2f, 0.2f) : canAfford ? PINK : new Color(0.4f, 0.2f, 0.2f);
+            }
+        }
+
+        static string LevelLabel(MetaUpgradeDef def, int level)
+            => level >= def.MaxLevel ? "MAX" : $"lv {level}";
+
+        static string CostLabel(MetaUpgradeDef def, int level)
+            => level >= def.MaxLevel ? "—" : $"{def.CostForLevel(level)} ◆";
+
+        void MakeVilleEntry(Transform parent, string name, string desc, string right, Color rightColor)
         {
             var go = new GameObject($"Entry_{name}", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             go.GetComponent<Image>().color = BG_PANEL;
-            SetPreferredHeight(go, 140);
+            SetPreferredHeight(go, 130);
 
             var h = go.AddComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(28, 28, 14, 14);
@@ -252,23 +403,18 @@ namespace CitadelExpedition.Hub
             var col = new GameObject("Col", typeof(RectTransform));
             col.transform.SetParent(go.transform, false);
             var cv = col.AddComponent<VerticalLayoutGroup>();
-            cv.spacing = 4;
-            cv.childAlignment = TextAnchor.MiddleLeft;
-            cv.childForceExpandWidth = true;
-            cv.childForceExpandHeight = false;
-            cv.childControlWidth = true;
-            cv.childControlHeight = true;
-            var cle = col.AddComponent<LayoutElement>();
-            cle.flexibleWidth = 1;
+            cv.spacing = 4; cv.childAlignment = TextAnchor.MiddleLeft;
+            cv.childForceExpandWidth = true; cv.childForceExpandHeight = false;
+            cv.childControlWidth = true;     cv.childControlHeight = true;
+            col.AddComponent<LayoutElement>().flexibleWidth = 1;
 
-            var n = MakeText(col.transform, name, 32, TEXT_NAME, TextAnchor.MiddleLeft, FontStyle.Bold);
-            SetPreferredHeight(n.gameObject, 45);
-            var d = MakeText(col.transform, desc, 22, TEXT_DIM,  TextAnchor.MiddleLeft, FontStyle.Normal);
-            SetPreferredHeight(d.gameObject, 35);
+            var n = MakeText(col.transform, name, 30, TEXT_NAME, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetPreferredHeight(n.gameObject, 42);
+            var d = MakeText(col.transform, desc, 20, TEXT_DIM,  TextAnchor.MiddleLeft, FontStyle.Normal);
+            SetPreferredHeight(d.gameObject, 32);
 
-            var rightText = MakeText(go.transform, right, 30, GOLD, TextAnchor.MiddleRight, FontStyle.Bold);
-            var rle = rightText.gameObject.AddComponent<LayoutElement>();
-            rle.preferredWidth = 160;
+            var rightText = MakeText(go.transform, right, 28, rightColor, TextAnchor.MiddleRight, FontStyle.Bold);
+            rightText.gameObject.AddComponent<LayoutElement>().preferredWidth = 160;
         }
 
         GameObject BuildMagasinPanel(Transform parent)

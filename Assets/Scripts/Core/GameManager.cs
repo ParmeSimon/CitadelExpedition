@@ -6,7 +6,8 @@ namespace CitadelExpedition.Core
     {
         public static GameManager Instance { get; private set; }
 
-        [SerializeField] private int startingCash = 0;
+        [SerializeField] private int startingCash   = 0;
+        [SerializeField] private int startingDebris = 999; // dev default
 
         public int Cash { get; private set; }
         public int Debris { get; private set; }
@@ -17,8 +18,8 @@ namespace CitadelExpedition.Core
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
-            Cash = startingCash;
-            Debris = 0;
+            Cash   = startingCash;
+            Debris = startingDebris;
         }
 
         void OnEnable() => GameEvents.GameOver += HandleGameOver;
@@ -70,6 +71,7 @@ namespace CitadelExpedition.Core
         void HandleGameOver()
         {
             IsGameOver = true;
+            SaveData.RecordRunEnd(debrisEarned: Debris, roundReached: Round);
         }
     }
 }

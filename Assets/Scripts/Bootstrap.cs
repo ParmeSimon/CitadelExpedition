@@ -187,13 +187,15 @@ namespace CitadelExpedition
         void BuildManagerAndHUD()
         {
             new GameObject("GameManager").AddComponent<GameManager>();
+            new GameObject("CitizenManager").AddComponent<CitizenManager>();
+
             var hudGO = new GameObject("GameHUD");
             var hud = hudGO.AddComponent<GameHUD>();
             hud.Build();
 
-            var panelGO = new GameObject("UpgradePanel");
-            var panel = panelGO.AddComponent<UpgradePanel>();
-            panel.Build(hud.CanvasRoot);
+            var buildingHudGO = new GameObject("BuildingHUD");
+            var buildingHud = buildingHudGO.AddComponent<BuildingHUD>();
+            buildingHud.Build();
         }
 
         static void ApplyNeonMaterial(GameObject go, Color baseColor, float emissionStrength)
